@@ -1,0 +1,28 @@
+# Flutter/Dart/Pub related
+/.dart_tool/
+.packages
+.pub/
+/build/
+
+# Generated files
+*.dill
+*.track.dill
+*.zip
+*.aab
+*.apk
+*.exe
+*.so
+
+# Gradle
+gradle-wrapper.jar
+/.gradle
+/captures/
+/gradlew
+/gradlew.bat
+/local.properties
+
+# Android/Keystore
+GeneratedPluginRegistrant.java
+key.properties
+**/*.keystore
+**/*.jks
