@@ -1,11 +1,15 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:io';
+
+import 'package:permission_handler/permission_handler.dart';
 
 class HodReport extends StatefulWidget {
   final String facultyName;
@@ -41,10 +45,10 @@ class _HodReportState extends State<HodReport> {
     try {
       String userId = FirebaseAuth.instance.currentUser!.uid;
       DocumentSnapshot<Map<String, dynamic>> userSnapshot =
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .get();
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .get();
 
       if (userSnapshot.exists) {
         List<dynamic> yearsList = userSnapshot.get('years');
@@ -67,7 +71,10 @@ class _HodReportState extends State<HodReport> {
     try {
       String combinedId = '$selectedYear$selectedSection';
       DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-      await FirebaseFirestore.instance.collection('classes').doc(combinedId).get();
+          await FirebaseFirestore.instance
+              .collection('classes')
+              .doc(combinedId)
+              .get();
 
       if (classSnapshot.exists) {
         final data = classSnapshot.data();
@@ -76,7 +83,10 @@ class _HodReportState extends State<HodReport> {
 
           // ✅ Fetch semester reference from 'sem_ref'
           final DocumentSnapshot<Map<String, dynamic>> semReferSnapshot =
-          await FirebaseFirestore.instance.collection('sem_ref').doc(selectedYear.substring(0, 4)).get();
+              await FirebaseFirestore.instance
+                  .collection('sem_ref')
+                  .doc(selectedYear.substring(0, 4))
+                  .get();
 
           final Map<String, dynamic> semData = semReferSnapshot.data() ?? {};
           final String semAdmin = semData['Sem']?.toString() ?? '';
@@ -87,13 +97,18 @@ class _HodReportState extends State<HodReport> {
             String regno = data[key][0];
 
             QuerySnapshot<Map<String, dynamic>> subCollectionSnapshot =
-            await FirebaseFirestore.instance.collection('classes').doc(combinedId).collection(regno).get();
+                await FirebaseFirestore.instance
+                    .collection('classes')
+                    .doc(combinedId)
+                    .collection(regno)
+                    .get();
 
             for (var doc in subCollectionSnapshot.docs) {
               if (doc.id == 'info') continue; // Skip 'info' document
 
               final subjectData = doc.data();
-              final String subjectSem = subjectData['Sem']?.toString() ?? ''; // Get subject's Sem field
+              final String subjectSem = subjectData['Sem']?.toString() ??
+                  ''; // Get subject's Sem field
 
               print("🔍 Checking Subject: ${doc.id}, Sem: $subjectSem");
 
@@ -151,10 +166,10 @@ class _HodReportState extends State<HodReport> {
     try {
       String combinedId = '$selectedYear$selectedSection';
       DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-      await FirebaseFirestore.instance
-          .collection('classes')
-          .doc(combinedId)
-          .get();
+          await FirebaseFirestore.instance
+              .collection('classes')
+              .doc(combinedId)
+              .get();
 
       if (classSnapshot.exists) {
         final data = classSnapshot.data();
@@ -171,12 +186,12 @@ class _HodReportState extends State<HodReport> {
                   .where((subject) => subject != 'All')
                   .map((subject) async {
                 DocumentSnapshot<Map<String, dynamic>> subjectSnapshot =
-                await FirebaseFirestore.instance
-                    .collection('classes')
-                    .doc(combinedId)
-                    .collection(regno)
-                    .doc(subject)
-                    .get();
+                    await FirebaseFirestore.instance
+                        .collection('classes')
+                        .doc(combinedId)
+                        .collection(regno)
+                        .doc(subject)
+                        .get();
                 if (subjectSnapshot.exists) {
                   final subjectData = subjectSnapshot.data();
                   if (subjectData != null) {
@@ -209,12 +224,12 @@ class _HodReportState extends State<HodReport> {
               }
             } else {
               DocumentSnapshot<Map<String, dynamic>> selectedSubjectSnapshot =
-              await FirebaseFirestore.instance
-                  .collection('classes')
-                  .doc(combinedId)
-                  .collection(regno)
-                  .doc(selectedSubject)
-                  .get();
+                  await FirebaseFirestore.instance
+                      .collection('classes')
+                      .doc(combinedId)
+                      .collection(regno)
+                      .doc(selectedSubject)
+                      .get();
               if (selectedSubjectSnapshot.exists) {
                 final selectedSubjectData = selectedSubjectSnapshot.data();
                 if (selectedSubjectData != null) {
@@ -297,10 +312,10 @@ class _HodReportState extends State<HodReport> {
     try {
       String combinedId = '$selectedYear$selectedSection';
       DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-      await FirebaseFirestore.instance
-          .collection('classes')
-          .doc(combinedId)
-          .get();
+          await FirebaseFirestore.instance
+              .collection('classes')
+              .doc(combinedId)
+              .get();
 
       if (classSnapshot.exists) {
         final data = classSnapshot.data();
@@ -317,12 +332,12 @@ class _HodReportState extends State<HodReport> {
                   .where((subject) => subject != 'All')
                   .map((subject) async {
                 DocumentSnapshot<Map<String, dynamic>> subjectSnapshot =
-                await FirebaseFirestore.instance
-                    .collection('classes')
-                    .doc(combinedId)
-                    .collection(regno)
-                    .doc(subject)
-                    .get();
+                    await FirebaseFirestore.instance
+                        .collection('classes')
+                        .doc(combinedId)
+                        .collection(regno)
+                        .doc(subject)
+                        .get();
                 if (subjectSnapshot.exists) {
                   final subjectData = subjectSnapshot.data();
                   if (subjectData != null) {
@@ -332,8 +347,8 @@ class _HodReportState extends State<HodReport> {
                           key != 'Sem') {
                         DateTime classDate = format.parse(key.split(' ')[0]);
                         if ((classDate.isAfter(selectedDateRange!.start) ||
-                            classDate.isAtSameMomentAs(
-                                selectedDateRange!.start)) &&
+                                classDate.isAtSameMomentAs(
+                                    selectedDateRange!.start)) &&
                             (classDate.isBefore(selectedDateRange!.end) ||
                                 classDate.isAtSameMomentAs(
                                     selectedDateRange!.end))) {
@@ -363,12 +378,12 @@ class _HodReportState extends State<HodReport> {
               }
             } else {
               DocumentSnapshot<Map<String, dynamic>> selectedSubjectSnapshot =
-              await FirebaseFirestore.instance
-                  .collection('classes')
-                  .doc(combinedId)
-                  .collection(regno)
-                  .doc(selectedSubject)
-                  .get();
+                  await FirebaseFirestore.instance
+                      .collection('classes')
+                      .doc(combinedId)
+                      .collection(regno)
+                      .doc(selectedSubject)
+                      .get();
               if (selectedSubjectSnapshot.exists) {
                 final selectedSubjectData = selectedSubjectSnapshot.data();
                 if (selectedSubjectData != null) {
@@ -378,8 +393,8 @@ class _HodReportState extends State<HodReport> {
                         key != 'Sem') {
                       DateTime classDate = format.parse(key.split(' ')[0]);
                       if ((classDate.isAfter(selectedDateRange!.start) ||
-                          classDate.isAtSameMomentAs(
-                              selectedDateRange!.start)) &&
+                              classDate.isAtSameMomentAs(
+                                  selectedDateRange!.start)) &&
                           (classDate.isBefore(selectedDateRange!.end) ||
                               classDate
                                   .isAtSameMomentAs(selectedDateRange!.end))) {
@@ -446,7 +461,7 @@ class _HodReportState extends State<HodReport> {
       context: context,
       builder: (BuildContext context) {
         TextEditingController thresholdController =
-        TextEditingController(text: thresholdPercentage?.toString() ?? '');
+            TextEditingController(text: thresholdPercentage?.toString() ?? '');
         return AlertDialog(
           title: Text('Set Threshold Percentage'),
           content: TextField(
@@ -499,7 +514,7 @@ class _HodReportState extends State<HodReport> {
   Widget build(BuildContext context) {
     // Filter attendance data based on threshold
     List<MapEntry<String, Map<String, dynamic>>> filteredAttendanceData =
-    attendanceData.entries.where((entry) {
+        attendanceData.entries.where((entry) {
       double percentage = entry.value['percentage'] ?? 0.0;
       return thresholdPercentage == null ||
           percentage <= (thresholdPercentage ?? 0);
@@ -527,127 +542,127 @@ class _HodReportState extends State<HodReport> {
             onPressed: () {
               _generateAndSavePDF(filteredAttendanceData);
             },
-          )
+          ),
         ],
       ),
       body: isLoading
           ? Center(child: CircularProgressIndicator())
           : Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButton<String>(
-                    value: selectedYear,
-                    items: years.map((String year) {
-                      return DropdownMenuItem<String>(
-                        value: year,
-                        child: Text(year),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        selectedYear = newValue!;
-                        _fetchSubjects();
-                      });
-                    },
-                    isExpanded: true,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButton<String>(
-                    value: selectedSection,
-                    items: ['A', 'B', 'C'].map((String section) {
-                      return DropdownMenuItem<String>(
-                        value: section,
-                        child: Text(section),
-                      );
-                    }).toList(),
-                    onChanged: _onSectionChanged,
-                    isExpanded: true,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButton<String>(
-                    value: selectedSubject,
-                    items: subjects.map((String subject) {
-                      return DropdownMenuItem<String>(
-                        value: subject,
-                        child: Text(subject),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        selectedSubject = newValue!;
-                        _fetchAttendanceData();
-                      });
-                    },
-                    isExpanded: true,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 16),
-            if (thresholdPercentage != null)
-              Text(
-                  'Threshold Percentage: ${thresholdPercentage!.toStringAsFixed(2)}'),
-            if (selectedDateRange != null)
-              Text(
-                  'Date Range: ${format.format(selectedDateRange!.start)} - ${format.format(selectedDateRange!.end)}'),
-            SizedBox(height: 16),
-            if (!hasData)
-              Text('No classes exist for the selected year and section.'),
-            if (hasData)
-              Text('Showing ${filteredAttendanceData.length} students'),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.vertical,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: DataTable(
-                    columns: [
-                      DataColumn(label: Text('Roll')),
-                      DataColumn(label: Text('Name')),
-                      DataColumn(label: Text('Present')),
-                      DataColumn(
-                          label: Text('  %'),
-                          tooltip: 'Attendance Percentage'),
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButton<String>(
+                          value: selectedYear,
+                          items: years.map((String year) {
+                            return DropdownMenuItem<String>(
+                              value: year,
+                              child: Text(year),
+                            );
+                          }).toList(),
+                          onChanged: (String? newValue) {
+                            setState(() {
+                              selectedYear = newValue!;
+                              _fetchSubjects();
+                            });
+                          },
+                          isExpanded: true,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButton<String>(
+                          value: selectedSection,
+                          items: ['A', 'B', 'C'].map((String section) {
+                            return DropdownMenuItem<String>(
+                              value: section,
+                              child: Text(section),
+                            );
+                          }).toList(),
+                          onChanged: _onSectionChanged,
+                          isExpanded: true,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButton<String>(
+                          value: selectedSubject,
+                          items: subjects.map((String subject) {
+                            return DropdownMenuItem<String>(
+                              value: subject,
+                              child: Text(subject),
+                            );
+                          }).toList(),
+                          onChanged: (String? newValue) {
+                            setState(() {
+                              selectedSubject = newValue!;
+                              _fetchAttendanceData();
+                            });
+                          },
+                          isExpanded: true,
+                        ),
+                      ),
                     ],
-                    rows: filteredAttendanceData.map((entry) {
-                      String rollNumber = entry.key;
-                      String lastThreeDigits = rollNumber.length >= 3
-                          ? rollNumber.substring(rollNumber.length - 3)
-                          : rollNumber;
-                      return DataRow(
-                        cells: [
-                          DataCell(
-                              Container(child: Text(lastThreeDigits))),
-                          DataCell(Container(
-                            child: Text(entry.value['name'] ?? ''),
-                            width: 90.0,
-                          )),
-                          DataCell(Text(
-                              '${(entry.value['presentCount'] ?? 0).toString()} (${entry.value['totalClasses']})')),
-                          DataCell(Container(
-                            child: Text((entry.value['percentage'] ?? 0.0)
-                                .toStringAsFixed(1)),
-                            width: 40.0,
-                          )),
-                        ],
-                      );
-                    }).toList(),
                   ),
-                ),
+                  SizedBox(height: 16),
+                  if (thresholdPercentage != null)
+                    Text(
+                        'Threshold Percentage: ${thresholdPercentage!.toStringAsFixed(2)}'),
+                  if (selectedDateRange != null)
+                    Text(
+                        'Date Range: ${format.format(selectedDateRange!.start)} - ${format.format(selectedDateRange!.end)}'),
+                  SizedBox(height: 16),
+                  if (!hasData)
+                    Text('No classes exist for the selected year and section.'),
+                  if (hasData)
+                    Text('Showing ${filteredAttendanceData.length} students'),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.vertical,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: DataTable(
+                          columns: [
+                            DataColumn(label: Text('Roll')),
+                            DataColumn(label: Text('Name')),
+                            DataColumn(label: Text('Present')),
+                            DataColumn(
+                                label: Text('  %'),
+                                tooltip: 'Attendance Percentage'),
+                          ],
+                          rows: filteredAttendanceData.map((entry) {
+                            String rollNumber = entry.key;
+                            String lastThreeDigits = rollNumber.length >= 3
+                                ? rollNumber.substring(rollNumber.length - 3)
+                                : rollNumber;
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                    Container(child: Text(lastThreeDigits))),
+                                DataCell(Container(
+                                  child: Text(entry.value['name'] ?? ''),
+                                  width: 90.0,
+                                )),
+                                DataCell(Text(
+                                    '${(entry.value['presentCount'] ?? 0).toString()} (${entry.value['totalClasses']})')),
+                                DataCell(Container(
+                                  child: Text((entry.value['percentage'] ?? 0.0)
+                                      .toStringAsFixed(1)),
+                                  width: 40.0,
+                                )),
+                              ],
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
       backgroundColor: const Color.fromARGB(255, 151, 195, 220),
     );
   }
@@ -660,15 +675,15 @@ class _HodReportState extends State<HodReport> {
     try {
       String combinedId = '$selectedYear$selectedSection';
       DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-      FirebaseFirestore.instance.collection('classes').doc(combinedId).get()
-      as DocumentSnapshot<Map<String, dynamic>>;
+          FirebaseFirestore.instance.collection('classes').doc(combinedId).get()
+              as DocumentSnapshot<Map<String, dynamic>>;
 
       if (classSnapshot.exists) {
         final data = classSnapshot.data();
         if (data != null) {
           totalClasses = data.values
               .map((info) => info[
-          2]) // Assuming the third element represents the total number of classes for each student
+                  2]) // Assuming the third element represents the total number of classes for each student
               .reduce((a, b) => a + b);
         }
       }
@@ -685,8 +700,8 @@ class _HodReportState extends State<HodReport> {
   }
 
   Future<void> _generateAndSavePDF(
-      List<MapEntry<String, Map<String, dynamic>>>
-      filteredAttendanceData) async {
+    List<MapEntry<String, Map<String, dynamic>>> filteredAttendanceData,
+  ) async {
     final pdf = pw.Document();
 
     // Load fonts
@@ -697,21 +712,21 @@ class _HodReportState extends State<HodReport> {
     String formattedSelectedSubject =
         '${selectedSubject.trim()} $selectedYear$selectedSection';
 
-// Check if the formatted subject exists in widget.subjects
+    // Check if the formatted subject exists in widget.subjects
     bool includeFacultyName = widget.subjects
         .map((s) => s.toLowerCase().trim())
         .contains(formattedSelectedSubject.toLowerCase().trim());
 
-// Debugging prints
+    // Debugging prints
     print("Formatted Selected Subject: '$formattedSelectedSubject'");
     print("Subjects: ${widget.subjects.map((s) => s.trim()).toList()}");
     print("Include Faculty Name: $includeFacultyName");
-    String firstPart = selectedYear.substring(0, 2); // First two characters
-    String secondPart = selectedYear.substring(2, 4); // Next two characters
-    // Extract the remaining part of the section
-    String remainingPart = selectedYear.substring(4, selectedYear.length); // "BECSE"
 
-// Format the section as: yyXX-yyYY <remainingPart> '<lastChar>'
+    // Format section string
+    String firstPart = selectedYear.substring(0, 2);
+    String secondPart = selectedYear.substring(2, 4);
+    String remainingPart = selectedYear.substring(4, selectedYear.length);
+
     String formattedSection =
         '20$firstPart-20$secondPart $remainingPart \'$selectedSection\'';
 
@@ -722,46 +737,56 @@ class _HodReportState extends State<HodReport> {
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('Sri Sivasubramaniya Nadar College of Engineering',
-                  style: pw.TextStyle(
-                      fontSize: 20, font: boldFont, color: PdfColors.blue)),
-              pw.Text('Attendance Report',
-                  style: pw.TextStyle(fontSize: 24, font: boldFont)),
+              pw.Text(
+                'Sri Sivasubramaniya Nadar College of Engineering',
+                style: pw.TextStyle(
+                  fontSize: 20,
+                  font: boldFont,
+                  color: PdfColors.blue,
+                ),
+              ),
+              pw.Text(
+                'Attendance Report',
+                style: pw.TextStyle(fontSize: 24, font: boldFont),
+              ),
               pw.SizedBox(height: 16),
               pw.Text(
                 selectedSubject != null && selectedSubject != 'All'
-                    ? 'Subject:$selectedSubject'
+                    ? 'Subject: $selectedSubject'
                     : 'All Subject Report',
                 style: pw.TextStyle(fontSize: 16, font: boldFont),
               ),
               pw.SizedBox(height: 10),
               if (includeFacultyName)
                 pw.Text(
-                    'Faculty: ${widget.facultyName}', // Include Faculty Name
-                    style: pw.TextStyle(fontSize: 14, font: boldFont)),
+                  'Faculty: ${widget.facultyName}',
+                  style: pw.TextStyle(fontSize: 14, font: boldFont),
+                ),
               pw.SizedBox(height: 10),
               pw.Text(
-                  'Generated on: ${DateFormat('dd-MM-yyyy').format(DateTime.now())}',
-                  style: pw.TextStyle(font: font)),
+                'Generated on: ${DateFormat('dd-MM-yyyy').format(DateTime.now())}',
+                style: pw.TextStyle(font: font),
+              ),
               pw.SizedBox(height: 10),
               pw.Text('Section: $formattedSection',
                   style: pw.TextStyle(font: font)),
-
               if (thresholdPercentage != null)
                 pw.Text(
-                    'Threshold Percentage: ${thresholdPercentage!.toStringAsFixed(2)}%',
-                    style: pw.TextStyle(font: font)),
+                  'Threshold Percentage: ${thresholdPercentage!.toStringAsFixed(2)}%',
+                  style: pw.TextStyle(font: font),
+                ),
               if (selectedDateRange != null)
                 pw.Text(
-                    'Date Range: ${format.format(selectedDateRange!.start)} - ${format.format(selectedDateRange!.end)}',
-                    style: pw.TextStyle(font: font)),
+                  'Date Range: ${format.format(selectedDateRange!.start)} - ${format.format(selectedDateRange!.end)}',
+                  style: pw.TextStyle(font: font),
+                ),
               pw.SizedBox(height: 16),
             ],
           ),
           pw.Table.fromTextArray(
             headers: ['Roll', 'Name', 'Percentage', 'Present (Total)'],
             headerStyle:
-            pw.TextStyle(fontWeight: pw.FontWeight.bold, font: boldFont),
+                pw.TextStyle(fontWeight: pw.FontWeight.bold, font: boldFont),
             headerDecoration: pw.BoxDecoration(color: PdfColors.grey300),
             cellStyle: pw.TextStyle(font: font),
             data: filteredAttendanceData.map((entry) {
@@ -773,14 +798,13 @@ class _HodReportState extends State<HodReport> {
               final total = entry.value.containsKey('totalClasses')
                   ? entry.value['totalClasses'] as int
                   : 0;
-
-              final totalPresent = '$present ($total)'; // Corrected logic
+              final totalPresent = '$present ($total)';
 
               return [
                 entry.key,
                 name,
                 '${percentage.toStringAsFixed(1)}%',
-                totalPresent
+                totalPresent,
               ];
             }).toList(),
           ),
@@ -789,29 +813,56 @@ class _HodReportState extends State<HodReport> {
     );
 
     try {
-      final directory = Directory('/storage/emulated/0/Download');
-      String baseFileName = '${selectedYear}${selectedSection}_Report.pdf';
-      String filePath = '${directory.path}/$baseFileName';
-      int counter = 1;
+      // Request permissions
+      if (Platform.isAndroid) {
+        var status = await Permission.storage.status;
+        if (!status.isGranted) {
+          await Permission.storage.request();
+        }
+      }
 
-      // If the file already exists, append a number to the filename
+      // Generate PDF bytes
+      final pdfBytes = await pdf.save();
+
+      // Get directory path instead of using saveFile
+      String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
+
+      if (selectedDirectory == null) {
+        if (mounted && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Save cancelled')),
+          );
+        }
+        return;
+      }
+
+      // Create file manually
+      String baseFileName = '${selectedYear}${selectedSection}_Report.pdf';
+      String filePath = '$selectedDirectory/$baseFileName';
+
+      // Handle duplicate filenames
+      int counter = 1;
       while (await File(filePath).exists()) {
         filePath =
-        '${directory.path}/${selectedYear}${selectedSection}_Report($counter).pdf';
+            '$selectedDirectory/${selectedYear}${selectedSection}_Report($counter).pdf';
         counter++;
       }
 
       final file = File(filePath);
-      await file.writeAsBytes(await pdf.save());
+      await file.writeAsBytes(pdfBytes);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF saved to ${file.path}')),
-      );
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('PDF saved to $filePath')),
+        );
+      }
     } catch (e) {
       print('Error saving PDF: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save PDF')),
-      );
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to save PDF')),
+        );
+      }
     }
   }
 }

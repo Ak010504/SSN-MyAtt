@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -7,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:io';
 import 'package:csv/csv.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class Adminreport extends StatefulWidget {
   @override
@@ -62,7 +64,10 @@ class _AdminReportState extends State<Adminreport> {
     try {
       String combinedId = '$selectedYear$selectedSection';
       DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-      await FirebaseFirestore.instance.collection('classes').doc(combinedId).get();
+          await FirebaseFirestore.instance
+              .collection('classes')
+              .doc(combinedId)
+              .get();
 
       if (classSnapshot.exists) {
         final data = classSnapshot.data();
@@ -71,7 +76,10 @@ class _AdminReportState extends State<Adminreport> {
 
           // ✅ Fetch semester reference from 'sem_ref'
           final DocumentSnapshot<Map<String, dynamic>> semReferSnapshot =
-          await FirebaseFirestore.instance.collection('sem_ref').doc(selectedYear.substring(0, 4)).get();
+              await FirebaseFirestore.instance
+                  .collection('sem_ref')
+                  .doc(selectedYear.substring(0, 4))
+                  .get();
 
           final Map<String, dynamic> semData = semReferSnapshot.data() ?? {};
           final String semAdmin = semData['Sem']?.toString() ?? '';
@@ -82,13 +90,18 @@ class _AdminReportState extends State<Adminreport> {
             String regno = data[key][0];
 
             QuerySnapshot<Map<String, dynamic>> subCollectionSnapshot =
-            await FirebaseFirestore.instance.collection('classes').doc(combinedId).collection(regno).get();
+                await FirebaseFirestore.instance
+                    .collection('classes')
+                    .doc(combinedId)
+                    .collection(regno)
+                    .get();
 
             for (var doc in subCollectionSnapshot.docs) {
               if (doc.id == 'info') continue; // Skip 'info' document
 
               final subjectData = doc.data();
-              final String subjectSem = subjectData['Sem']?.toString() ?? ''; // Get subject's Sem field
+              final String subjectSem = subjectData['Sem']?.toString() ??
+                  ''; // Get subject's Sem field
 
               print("🔍 Checking Subject: ${doc.id}, Sem: $subjectSem");
 
@@ -122,7 +135,6 @@ class _AdminReportState extends State<Adminreport> {
       });
     }
   }
-
 
   void _onSectionChanged(String? newValue) {
     setState(() {
@@ -193,7 +205,9 @@ class _AdminReportState extends State<Adminreport> {
                   final subjectData = subjectSnapshot.data();
                   if (subjectData != null) {
                     subjectData.forEach((key, value) {
-                      if (key != 'percentage' && key != 'totalClasses'&&key!='Sem') {
+                      if (key != 'percentage' &&
+                          key != 'totalClasses' &&
+                          key != 'Sem') {
                         totalClasses++;
                         if (value == 'p') {
                           presentCount++;
@@ -231,7 +245,9 @@ class _AdminReportState extends State<Adminreport> {
                 final selectedSubjectData = selectedSubjectSnapshot.data();
                 if (selectedSubjectData != null) {
                   selectedSubjectData.forEach((key, value) {
-                    if (key != 'percentage' && key != 'totalClasses'&&key!='Sem') {
+                    if (key != 'percentage' &&
+                        key != 'totalClasses' &&
+                        key != 'Sem') {
                       totalClasses++;
                       if (value == 'p') {
                         presentCount++;
@@ -247,15 +263,15 @@ class _AdminReportState extends State<Adminreport> {
                     ? (presentCount / totalClasses) * 100
                     : 0.0;
 
-
-              attendanceData[regno] = {
-                'name': name,
-                'digitalId': digitalId,
-                'email': email,
-                'totalClasses': totalClasses,
-                'presentCount': presentCount,
-                'percentage': percentage,
-              };}
+                attendanceData[regno] = {
+                  'name': name,
+                  'digitalId': digitalId,
+                  'email': email,
+                  'totalClasses': totalClasses,
+                  'presentCount': presentCount,
+                  'percentage': percentage,
+                };
+              }
             }
           }));
 
@@ -297,7 +313,9 @@ class _AdminReportState extends State<Adminreport> {
       hasData = true;
     });
 
-    if (selectedYear.isEmpty || selectedSection.isEmpty || selectedDateRange == null) {
+    if (selectedYear.isEmpty ||
+        selectedSection.isEmpty ||
+        selectedDateRange == null) {
       setState(() {
         isLoading = false;
       });
@@ -307,7 +325,10 @@ class _AdminReportState extends State<Adminreport> {
     try {
       String combinedId = '$selectedYear$selectedSection';
       DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-      await FirebaseFirestore.instance.collection('classes').doc(combinedId).get();
+          await FirebaseFirestore.instance
+              .collection('classes')
+              .doc(combinedId)
+              .get();
 
       if (classSnapshot.exists) {
         final data = classSnapshot.data();
@@ -321,38 +342,44 @@ class _AdminReportState extends State<Adminreport> {
             int presentCount = 0;
 
             DocumentSnapshot<Map<String, dynamic>> infoSnapshot =
-            await FirebaseFirestore.instance
-                .collection('classes')
-                .doc(combinedId)
-                .collection(regno)
-                .doc('info')
-                .get();
+                await FirebaseFirestore.instance
+                    .collection('classes')
+                    .doc(combinedId)
+                    .collection(regno)
+                    .doc('info')
+                    .get();
 
             final infoData = infoSnapshot.data();
             String digitalId = infoData?['Digital ID'] ?? '';
             String email = infoData?['Email'] ?? '';
 
             if (selectedSubject == 'All') {
-              await Future.wait(subjects.where((subject) => subject != 'All').map((subject) async {
+              await Future.wait(subjects
+                  .where((subject) => subject != 'All')
+                  .map((subject) async {
                 DocumentSnapshot<Map<String, dynamic>> subjectSnapshot =
-                await FirebaseFirestore.instance
-                    .collection('classes')
-                    .doc(combinedId)
-                    .collection(regno)
-                    .doc(subject)
-                    .get();
+                    await FirebaseFirestore.instance
+                        .collection('classes')
+                        .doc(combinedId)
+                        .collection(regno)
+                        .doc(subject)
+                        .get();
 
                 if (subjectSnapshot.exists) {
                   final subjectData = subjectSnapshot.data();
                   if (subjectData != null) {
                     subjectData.forEach((key, value) {
-                      if (key != 'percentage' && key != 'totalClasses' && key != 'Sem') {
+                      if (key != 'percentage' &&
+                          key != 'totalClasses' &&
+                          key != 'Sem') {
                         try {
                           DateTime classDate = format.parse(key.split(' ')[0]);
 
                           // ✅ Fixed Date Range Filtering
-                          if (classDate.isAtSameMomentAs(selectedDateRange!.start) ||
-                              classDate.isAtSameMomentAs(selectedDateRange!.end) ||
+                          if (classDate
+                                  .isAtSameMomentAs(selectedDateRange!.start) ||
+                              classDate
+                                  .isAtSameMomentAs(selectedDateRange!.end) ||
                               (classDate.isAfter(selectedDateRange!.start) &&
                                   classDate.isBefore(selectedDateRange!.end))) {
                             totalClasses++;
@@ -374,34 +401,39 @@ class _AdminReportState extends State<Adminreport> {
                 double percentage = totalClasses > 0
                     ? (presentCount / totalClasses) * 100
                     : 0.0;
-              attendanceData[regno] = {
-                'name': name,
-                'digitalId': digitalId,
-                'email': email,
-                'totalClasses': totalClasses,
-                'presentCount': presentCount,
-                'percentage': percentage,
-              };}
+                attendanceData[regno] = {
+                  'name': name,
+                  'digitalId': digitalId,
+                  'email': email,
+                  'totalClasses': totalClasses,
+                  'presentCount': presentCount,
+                  'percentage': percentage,
+                };
+              }
             } else {
               DocumentSnapshot<Map<String, dynamic>> selectedSubjectSnapshot =
-              await FirebaseFirestore.instance
-                  .collection('classes')
-                  .doc(combinedId)
-                  .collection(regno)
-                  .doc(selectedSubject)
-                  .get();
+                  await FirebaseFirestore.instance
+                      .collection('classes')
+                      .doc(combinedId)
+                      .collection(regno)
+                      .doc(selectedSubject)
+                      .get();
 
               if (selectedSubjectSnapshot.exists) {
                 final selectedSubjectData = selectedSubjectSnapshot.data();
                 if (selectedSubjectData != null) {
                   selectedSubjectData.forEach((key, value) {
-                    if (key != 'percentage' && key != 'totalClasses' && key != 'Sem') {
+                    if (key != 'percentage' &&
+                        key != 'totalClasses' &&
+                        key != 'Sem') {
                       try {
                         DateTime classDate = format.parse(key.split(' ')[0]);
 
                         // ✅ Fixed Date Range Filtering
-                        if (classDate.isAtSameMomentAs(selectedDateRange!.start) ||
-                            classDate.isAtSameMomentAs(selectedDateRange!.end) ||
+                        if (classDate
+                                .isAtSameMomentAs(selectedDateRange!.start) ||
+                            classDate
+                                .isAtSameMomentAs(selectedDateRange!.end) ||
                             (classDate.isAfter(selectedDateRange!.start) &&
                                 classDate.isBefore(selectedDateRange!.end))) {
                           totalClasses++;
@@ -422,19 +454,21 @@ class _AdminReportState extends State<Adminreport> {
                 double percentage = totalClasses > 0
                     ? (presentCount / totalClasses) * 100
                     : 0.0;
-              attendanceData[regno] = {
-                'name': name,
-                'digitalId': digitalId,
-                'email': email,
-                'totalClasses': totalClasses,
-                'presentCount': presentCount,
-                'percentage': percentage,
-              };}
+                attendanceData[regno] = {
+                  'name': name,
+                  'digitalId': digitalId,
+                  'email': email,
+                  'totalClasses': totalClasses,
+                  'presentCount': presentCount,
+                  'percentage': percentage,
+                };
+              }
             }
           }));
 
           // ✅ Sorting by registration number
-          final sortedEntries = attendanceData.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+          final sortedEntries = attendanceData.entries.toList()
+            ..sort((a, b) => a.key.compareTo(b.key));
 
           setState(() {
             attendanceData = Map.fromEntries(sortedEntries);
@@ -463,7 +497,6 @@ class _AdminReportState extends State<Adminreport> {
       });
     }
   }
-
 
   void _showThresholdDialog() {
     showDialog(
@@ -749,15 +782,37 @@ class _AdminReportState extends State<Adminreport> {
     String csvString = const ListToCsvConverter().convert(csvData);
 
     try {
-      final directory = Directory('/storage/emulated/0/Download');
+      // **NEW: Request permissions (from file picker implementation)**
+      if (Platform.isAndroid) {
+        var status = await Permission.storage.status;
+        if (!status.isGranted) {
+          await Permission.storage.request();
+        }
+      }
+
+      // **NEW: Get directory path from user (from file picker implementation)**
+      String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
+
+      if (selectedDirectory == null) {
+        // **NEW: Handle user cancellation (from file picker implementation)**
+        if (mounted && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Save cancelled')),
+          );
+        }
+        return;
+      }
+
+      // **MODIFIED: Use selected directory instead of hardcoded Downloads**
       String baseFileName = '${selectedYear}${selectedSection}_Report.csv';
-      String filePath = '${directory.path}/$baseFileName';
+      String filePath =
+          '$selectedDirectory/$baseFileName'; // Changed from directory.path to selectedDirectory
       int counter = 1;
 
       // Ensure a unique file name
       while (await File(filePath).exists()) {
         filePath =
-            '${directory.path}/${selectedYear}${selectedSection}_Report($counter).csv';
+            '$selectedDirectory/${selectedYear}${selectedSection}_Report($counter).csv'; // Changed from directory.path to selectedDirectory
         counter++;
       }
 
@@ -765,14 +820,20 @@ class _AdminReportState extends State<Adminreport> {
       final file = File(filePath);
       await file.writeAsString(csvString);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('CSV saved to ${file.path}')),
-      );
+      // **MODIFIED: Added mounted check (from file picker implementation)**
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('CSV saved to ${file.path}')),
+        );
+      }
     } catch (e) {
       print('Error saving CSV: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save CSV')),
-      );
+      // **MODIFIED: Added mounted check (from file picker implementation)**
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to save CSV')),
+        );
+      }
     }
   }
 }
