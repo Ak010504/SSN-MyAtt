@@ -1,4 +1,5 @@
 import 'package:excel/excel.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -7,6 +8,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:io';
+
+import 'package:permission_handler/permission_handler.dart';
 
 class FacultyReport extends StatefulWidget {
   final String facultyName; // Add facultyName parameter
@@ -44,7 +47,10 @@ class _FacultyReportState extends State<FacultyReport> {
     try {
       String userId = FirebaseAuth.instance.currentUser!.uid;
       DocumentSnapshot<Map<String, dynamic>> facultySnapshot =
-      await FirebaseFirestore.instance.collection('users').doc(userId).get();
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .get();
 
       if (facultySnapshot.exists) {
         List<dynamic> classedSubjectsList = facultySnapshot.get('subjects');
@@ -53,9 +59,10 @@ class _FacultyReportState extends State<FacultyReport> {
         if (classedSubjectsList.isNotEmpty) {
           // ✅ Fetch all semester references from 'sem_ref'
           QuerySnapshot<Map<String, dynamic>> semRefSnapshot =
-          await FirebaseFirestore.instance.collection('sem_ref').get();
+              await FirebaseFirestore.instance.collection('sem_ref').get();
 
-          Map<String, String> semMapping = {}; // Store {firstFourChars -> Sem} mapping
+          Map<String, String> semMapping =
+              {}; // Store {firstFourChars -> Sem} mapping
 
           // Extract 'Sem' field from each document in 'sem_ref'
           for (var doc in semRefSnapshot.docs) {
@@ -70,15 +77,20 @@ class _FacultyReportState extends State<FacultyReport> {
             List<String> parts = subject.split(' ');
             String lastWord = parts.isNotEmpty ? parts.last : '';
 
-            if (lastWord.length < 5) return; // Ensure it's long enough for processing
+            if (lastWord.length < 5)
+              return; // Ensure it's long enough for processing
 
-            String firstFourChars = lastWord.substring(0, 4); // Extract first four characters
-            String lastChar = lastWord[lastWord.length - 1]; // Extract last character
+            String firstFourChars =
+                lastWord.substring(0, 4); // Extract first four characters
+            String lastChar =
+                lastWord[lastWord.length - 1]; // Extract last character
 
-            print("📌 Extracted: $lastWord → First 4: $firstFourChars, Last: $lastChar");
+            print(
+                "📌 Extracted: $lastWord → First 4: $firstFourChars, Last: $lastChar");
 
             // ✅ Check if 'firstFourChars' exists in semMapping and compare with lastChar
-            if (semMapping.containsKey(firstFourChars) && semMapping[firstFourChars] == lastChar) {
+            if (semMapping.containsKey(firstFourChars) &&
+                semMapping[firstFourChars] == lastChar) {
               // ✅ Keep full section name for lookup, remove last char only for dropdown
               String modifiedSubject = subject.substring(0, subject.length - 1);
               fetchedSubjects.add(modifiedSubject);
@@ -91,7 +103,8 @@ class _FacultyReportState extends State<FacultyReport> {
           if (mounted) {
             setState(() {
               classedSubjects = fetchedSubjects.toList();
-              selectedClassedSubject = classedSubjects.isNotEmpty ? classedSubjects[0] : '';
+              selectedClassedSubject =
+                  classedSubjects.isNotEmpty ? classedSubjects[0] : '';
             });
 
             await _fetchAttendanceData(); // Fetch data using the full section name
@@ -122,14 +135,18 @@ class _FacultyReportState extends State<FacultyReport> {
     try {
       if (selectedClassedSubject.isNotEmpty) {
         List<String> parts = selectedClassedSubject.split(' ');
-        String section = parts.removeLast(); // Extract section (FULL NAME for lookup)
+        String section =
+            parts.removeLast(); // Extract section (FULL NAME for lookup)
 
         String selectedsubject = parts.join(' ');
 
         print("Fetching data for Section: $section, Subject: $selectedsubject");
 
         DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-        await FirebaseFirestore.instance.collection('classes').doc(section).get();
+            await FirebaseFirestore.instance
+                .collection('classes')
+                .doc(section)
+                .get();
 
         if (classSnapshot.exists) {
           print("✅ Class document found!");
@@ -159,7 +176,8 @@ class _FacultyReportState extends State<FacultyReport> {
 
             print("📌 Processing student: $name ($regNo)");
 
-            futures.add(_processStudentAttendance(section, regNo, name, selectedsubject));
+            futures.add(_processStudentAttendance(
+                section, regNo, name, selectedsubject));
           }
 
           await Future.wait(futures);
@@ -182,8 +200,6 @@ class _FacultyReportState extends State<FacultyReport> {
     }
   }
 
-
-
   Future<void> _processStudentAttendance(
       String section, String regNo, String name, String selectedsubject) async {
     print("Inside _processStudentAttendance for: $name ($regNo)");
@@ -192,11 +208,11 @@ class _FacultyReportState extends State<FacultyReport> {
         regNo, () => {'name': name, 'totalClasses': 0, 'presentClasses': 0});
 
     QuerySnapshot<Map<String, dynamic>> studentSubcollectionSnapshot =
-    await FirebaseFirestore.instance
-        .collection('classes')
-        .doc(section)
-        .collection(regNo)
-        .get();
+        await FirebaseFirestore.instance
+            .collection('classes')
+            .doc(section)
+            .collection(regNo)
+            .get();
 
     if (studentSubcollectionSnapshot.docs.isEmpty) {
       print("⚠️ No attendance records found for student: $name ($regNo)");
@@ -204,7 +220,7 @@ class _FacultyReportState extends State<FacultyReport> {
     }
 
     for (QueryDocumentSnapshot<Map<String, dynamic>> subjectSnapshot
-    in studentSubcollectionSnapshot.docs) {
+        in studentSubcollectionSnapshot.docs) {
       String subject = subjectSnapshot.id;
       Map<String, dynamic> subjectData = subjectSnapshot.data();
 
@@ -229,7 +245,8 @@ class _FacultyReportState extends State<FacultyReport> {
           attendanceData[regNo]!['totalClasses'] = totalClasses;
           attendanceData[regNo]!['presentClasses'] = presentCount;
 
-          print("✅ Processed: $name ($regNo) - Total: $totalClasses, Present: $presentCount, Percentage: ${attendanceData[regNo]!['percentage']}%");
+          print(
+              "✅ Processed: $name ($regNo) - Total: $totalClasses, Present: $presentCount, Percentage: ${attendanceData[regNo]!['percentage']}%");
         }
       }
     }
@@ -245,14 +262,18 @@ class _FacultyReportState extends State<FacultyReport> {
         List<String> parts = selectedClassedSubject.split(' ');
         String section = parts.removeLast();
 
-
         String selectedsubject = parts.join(' ');
 
-        print("Fetching attendance for Section: $section, Subject: $selectedsubject");
-        print("Selected Date Range: ${selectedDateRange!.start} to ${selectedDateRange!.end}");
+        print(
+            "Fetching attendance for Section: $section, Subject: $selectedsubject");
+        print(
+            "Selected Date Range: ${selectedDateRange!.start} to ${selectedDateRange!.end}");
 
         DocumentSnapshot<Map<String, dynamic>> classSnapshot =
-        await FirebaseFirestore.instance.collection('classes').doc(section).get();
+            await FirebaseFirestore.instance
+                .collection('classes')
+                .doc(section)
+                .get();
 
         if (classSnapshot.exists) {
           attendanceData.clear(); // ✅ Clear previous data to avoid duplicates
@@ -281,7 +302,8 @@ class _FacultyReportState extends State<FacultyReport> {
           print("⚠️ Class document does not exist in Firestore!");
         }
       } else {
-        print("⚠️ Invalid selection: selectedClassedSubject or selectedDateRange is null");
+        print(
+            "⚠️ Invalid selection: selectedClassedSubject or selectedDateRange is null");
       }
 
       if (mounted) {
@@ -298,26 +320,33 @@ class _FacultyReportState extends State<FacultyReport> {
     }
   }
 
-
   Future<void> _processStudentAttendanceWithinDateRange(
       String section, String regNo, String name, String selectedsubject) async {
-    print("Inside _processStudentAttendanceWithinDateRange for: $name ($regNo)");
+    print(
+        "Inside _processStudentAttendanceWithinDateRange for: $name ($regNo)");
 
-    attendanceData.putIfAbsent(regNo, () => {'name': name, 'totalClasses': 0, 'presentClasses': 0});
+    attendanceData.putIfAbsent(
+        regNo, () => {'name': name, 'totalClasses': 0, 'presentClasses': 0});
 
     QuerySnapshot<Map<String, dynamic>> studentSubcollectionSnapshot =
-    await FirebaseFirestore.instance.collection('classes').doc(section).collection(regNo).get();
+        await FirebaseFirestore.instance
+            .collection('classes')
+            .doc(section)
+            .collection(regNo)
+            .get();
 
     if (studentSubcollectionSnapshot.docs.isEmpty) {
       print("⚠️ No attendance records found for student: $name ($regNo)");
       return;
     }
 
-    for (QueryDocumentSnapshot<Map<String, dynamic>> subjectSnapshot in studentSubcollectionSnapshot.docs) {
+    for (QueryDocumentSnapshot<Map<String, dynamic>> subjectSnapshot
+        in studentSubcollectionSnapshot.docs) {
       String subject = subjectSnapshot.id;
       Map<String, dynamic> subjectData = subjectSnapshot.data();
 
-      if (subject.trim().toLowerCase() == selectedsubject.trim().toLowerCase()) {
+      if (subject.trim().toLowerCase() ==
+          selectedsubject.trim().toLowerCase()) {
         int totalClasses = 0;
         int presentCount = 0;
 
@@ -326,11 +355,13 @@ class _FacultyReportState extends State<FacultyReport> {
             try {
               DateTime classDate = format.parse(key.split(' ')[0]);
 
-              print("Checking date: $classDate against range: ${selectedDateRange!.start} to ${selectedDateRange!.end}");
+              print(
+                  "Checking date: $classDate against range: ${selectedDateRange!.start} to ${selectedDateRange!.end}");
 
               if (classDate.isAtSameMomentAs(selectedDateRange!.start) ||
                   classDate.isAtSameMomentAs(selectedDateRange!.end) ||
-                  (classDate.isAfter(selectedDateRange!.start) && classDate.isBefore(selectedDateRange!.end))) {
+                  (classDate.isAfter(selectedDateRange!.start) &&
+                      classDate.isBefore(selectedDateRange!.end))) {
                 totalClasses++;
                 if (value == 'p') {
                   presentCount++;
@@ -346,13 +377,13 @@ class _FacultyReportState extends State<FacultyReport> {
         attendanceData[regNo]!['totalClasses'] = totalClasses;
         attendanceData[regNo]!['presentClasses'] = presentCount;
         attendanceData[regNo]!['percentage'] =
-        totalClasses > 0 ? (presentCount / totalClasses) * 100 : 0.0;
+            totalClasses > 0 ? (presentCount / totalClasses) * 100 : 0.0;
 
-        print("✅ Processed: $name ($regNo) - Total: $totalClasses, Present: $presentCount, Percentage: ${attendanceData[regNo]!['percentage']}%");
+        print(
+            "✅ Processed: $name ($regNo) - Total: $totalClasses, Present: $presentCount, Percentage: ${attendanceData[regNo]!['percentage']}%");
       }
     }
   }
-
 
   int _compareLastThreeDigits(String a, String b) {
     if (a.length < 3 || b.length < 3) {
@@ -365,8 +396,6 @@ class _FacultyReportState extends State<FacultyReport> {
 
     return lastThreeDigitsA.compareTo(lastThreeDigitsB);
   }
-
-
 
   void _filterByPercentage(double threshold) {
     setState(() {
@@ -415,7 +444,7 @@ class _FacultyReportState extends State<FacultyReport> {
   @override
   Widget build(BuildContext context) {
     List<MapEntry<String, Map<String, dynamic>>> filteredAttendanceData =
-    _filteredEntries();
+        _filteredEntries();
 
     return Scaffold(
       appBar: AppBar(
@@ -442,106 +471,106 @@ class _FacultyReportState extends State<FacultyReport> {
       ),
       body: isLoading
           ? Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Generating report...'),
-          ],
-        ),
-      )
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Generating report...'),
+                ],
+              ),
+            )
           : Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(
-              width: 300, // Set your desired width here
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: selectedClassedSubject,
-                items: classedSubjects.map((String value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(value),
-                  );
-                }).toList(),
-                onChanged: (value) async {
-                  setState(() {
-                    selectedClassedSubject = value!;
-                  });
-                  await _fetchAttendanceData(); // Fetch new data when dropdown changes
-                },
-              ),
-            ),
-          ),
-          if (selectedSetting == 'Percentage' &&
-              percentageThreshold > 0 &&
-              selectedDateRange != null)
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text(
-                  'Less than $percentageThreshold percent\nAs on ${format.format(selectedDateRange!.start)} to ${format.format(selectedDateRange!.end)}'),
-            ),
-          if (selectedSetting == 'Percentage' &&
-              percentageThreshold > 0 &&
-              selectedDateRange == null)
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text('Less than $percentageThreshold percent'),
-            ),
-          if (selectedSetting == 'Dates' && selectedDateRange != null)
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text(
-                  'As on ${format.format(selectedDateRange!.start)} to ${format.format(selectedDateRange!.end)}'),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Text(
-                'Number of students: ${filteredAttendanceData.length}'),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.vertical,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: DataTable(
-                  columns: [
-                    DataColumn(label: Text('Roll')),
-                    DataColumn(label: Text('Name')),
-                    DataColumn(label: Text('Present')),
-                    DataColumn(label: Text('%')),
-                  ],
-                  rows: filteredAttendanceData.map((entry) {
-                    String regNo = entry.key;
-                    Map<String, dynamic> data = entry.value;
-                    String name = data['name'];
-                    String lastThreeDigits =
-                    regNo.padLeft(3, '0').substring(regNo.length - 3);
-                    String subject = data.keys.firstWhere(
-                            (key) => key != 'name',
-                        orElse: () => '');
-                    double percentage = data['percentage'] ?? 0.0;
-                    int present = data['presentClasses'] ?? 0;
-                    int total = data['totalClasses'] ?? 0;
-
-                    return DataRow(cells: [
-                      DataCell(Text(lastThreeDigits)),
-                      DataCell(Container(child: Text(name), width: 90.0)),
-                      DataCell(Text('${present.toString()}($total)')),
-                      DataCell(Container(
-                          width: 40.0,
-                          child: Text(percentage.toStringAsFixed(1)))),
-                    ]);
-                  }).toList(),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 300, // Set your desired width here
+                    child: DropdownButton<String>(
+                      isExpanded: true,
+                      value: selectedClassedSubject,
+                      items: classedSubjects.map((String value) {
+                        return DropdownMenuItem<String>(
+                          value: value,
+                          child: Text(value),
+                        );
+                      }).toList(),
+                      onChanged: (value) async {
+                        setState(() {
+                          selectedClassedSubject = value!;
+                        });
+                        await _fetchAttendanceData(); // Fetch new data when dropdown changes
+                      },
+                    ),
+                  ),
                 ),
-              ),
+                if (selectedSetting == 'Percentage' &&
+                    percentageThreshold > 0 &&
+                    selectedDateRange != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                        'Less than $percentageThreshold percent\nAs on ${format.format(selectedDateRange!.start)} to ${format.format(selectedDateRange!.end)}'),
+                  ),
+                if (selectedSetting == 'Percentage' &&
+                    percentageThreshold > 0 &&
+                    selectedDateRange == null)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text('Less than $percentageThreshold percent'),
+                  ),
+                if (selectedSetting == 'Dates' && selectedDateRange != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text(
+                        'As on ${format.format(selectedDateRange!.start)} to ${format.format(selectedDateRange!.end)}'),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                      'Number of students: ${filteredAttendanceData.length}'),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.vertical,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columns: [
+                          DataColumn(label: Text('Roll')),
+                          DataColumn(label: Text('Name')),
+                          DataColumn(label: Text('Present')),
+                          DataColumn(label: Text('%')),
+                        ],
+                        rows: filteredAttendanceData.map((entry) {
+                          String regNo = entry.key;
+                          Map<String, dynamic> data = entry.value;
+                          String name = data['name'];
+                          String lastThreeDigits =
+                              regNo.padLeft(3, '0').substring(regNo.length - 3);
+                          String subject = data.keys.firstWhere(
+                              (key) => key != 'name',
+                              orElse: () => '');
+                          double percentage = data['percentage'] ?? 0.0;
+                          int present = data['presentClasses'] ?? 0;
+                          int total = data['totalClasses'] ?? 0;
+
+                          return DataRow(cells: [
+                            DataCell(Text(lastThreeDigits)),
+                            DataCell(Container(child: Text(name), width: 90.0)),
+                            DataCell(Text('${present.toString()}($total)')),
+                            DataCell(Container(
+                                width: 40.0,
+                                child: Text(percentage.toStringAsFixed(1)))),
+                          ]);
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       backgroundColor: const Color.fromARGB(255, 151, 195, 220),
     );
   }
@@ -618,31 +647,19 @@ class _FacultyReportState extends State<FacultyReport> {
     String firstPart = section.substring(0, 2); // First two characters
     String secondPart = section.substring(2, 4); // Next two characters
 
-// Extract the remaining part of the section
+    // Extract the remaining part of the section
     String remainingPart = section.substring(4, section.length - 1); // "BECSE"
     String lastChar = section[section.length - 1]; // Last character
 
-// Format the section as: yyXX-yyYY <remainingPart> '<lastChar>'
+    // Format the section as: yyXX-yyYY <remainingPart> '<lastChar>'
     String formattedSection =
         '20$firstPart-20$secondPart $remainingPart \'$lastChar\'';
 
     // Attempt to extract year from parts, else use current year
-    String year = '';
-    if (parts.isNotEmpty) {
-      // Assuming the first part contains the year
-      RegExp yearRegEx = RegExp(r'^\d{4}$');
-      if (yearRegEx.hasMatch(parts.first)) {
-        year = parts.first;
-      } else {
-        year = DateTime.now().year.toString();
-      }
-    } else {
-      year = DateTime.now().year.toString();
-    }
 
     // Prepare data for PDF (use filtered entries)
     List<MapEntry<String, Map<String, dynamic>>> dataEntries =
-    _filteredEntries();
+        _filteredEntries();
 
     pdf.addPage(
       pw.MultiPage(
@@ -652,16 +669,17 @@ class _FacultyReportState extends State<FacultyReport> {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text('Sri Sivasubramaniya Nadar College of Engineering',
-                  style: pw.TextStyle(fontSize: 20, font: boldFont,color: PdfColors.blue)),
+                  style: pw.TextStyle(
+                      fontSize: 20, font: boldFont, color: PdfColors.blue)),
               pw.SizedBox(height: 8),
               pw.Text('Attendance Report',
                   style: pw.TextStyle(fontSize: 24, font: boldFont)),
               pw.SizedBox(height: 16),
               pw.Text('Subject: ${selectedsubject}',
-                  style: pw.TextStyle(fontSize:16,font: boldFont)),
+                  style: pw.TextStyle(fontSize: 16, font: boldFont)),
               pw.SizedBox(height: 10),
               pw.Text('Faculty: ${widget.facultyName}',
-                  style: pw.TextStyle(fontSize: 14,font:boldFont)),
+                  style: pw.TextStyle(fontSize: 14, font: boldFont)),
               pw.SizedBox(height: 10),
               pw.Text('Generated on: $currentDate',
                   style: pw.TextStyle(font: font)),
@@ -682,7 +700,7 @@ class _FacultyReportState extends State<FacultyReport> {
           pw.Table.fromTextArray(
             headers: ['Reg No', 'Name', 'Percentage', 'Present'],
             headerStyle:
-            pw.TextStyle(fontWeight: pw.FontWeight.bold, font: boldFont),
+                pw.TextStyle(fontWeight: pw.FontWeight.bold, font: boldFont),
             headerDecoration: pw.BoxDecoration(color: PdfColors.grey300),
             cellStyle: pw.TextStyle(font: font),
             data: dataEntries.map((entry) {
@@ -708,32 +726,61 @@ class _FacultyReportState extends State<FacultyReport> {
     );
 
     try {
-      final directory = Directory('/storage/emulated/0/Download');
-      if (!await directory.exists()) {
-        await directory.create(recursive: true);
+      // **NEW: Request permissions (from 2nd code)**
+      if (Platform.isAndroid) {
+        var status = await Permission.storage.status;
+        if (!status.isGranted) {
+          await Permission.storage.request();
+        }
       }
 
-      String baseFileName = '${year}${section}_Report.pdf';
-      String filePath = '${directory.path}/$baseFileName';
+      // **NEW: Generate PDF bytes first (from 2nd code)**
+      final pdfBytes = await pdf.save();
+
+      // **NEW: Get directory path from user (from 2nd code)**
+      String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
+
+      if (selectedDirectory == null) {
+        // **NEW: Handle user cancellation (from 2nd code)**
+        if (mounted && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Save cancelled')),
+          );
+        }
+        return;
+      }
+
+      // **MODIFIED: Use selected directory instead of hardcoded Downloads**
+      String baseFileName = '${section}_Report.pdf';
+      String filePath =
+          '$selectedDirectory/$baseFileName'; // Changed from directory.path to selectedDirectory
       int counter = 1;
 
       // If the file already exists, append a number to the filename
       while (await File(filePath).exists()) {
-        filePath = '${directory.path}/${year}${section}_Report($counter).pdf';
+        filePath =
+            '$selectedDirectory/${section}_Report($counter).pdf'; // Changed from directory.path to selectedDirectory
         counter++;
       }
 
       final file = File(filePath);
-      await file.writeAsBytes(await pdf.save());
+      await file.writeAsBytes(
+          pdfBytes); // **MODIFIED: Use pdfBytes instead of pdf.save()**
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF saved to ${file.path}')),
-      );
+      // **MODIFIED: Added mounted check (from 2nd code)**
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('PDF saved to ${file.path}')),
+        );
+      }
     } catch (e) {
       print('Error saving PDF: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save PDF')),
-      );
+      // **MODIFIED: Added mounted check (from 2nd code)**
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save PDF')),
+        );
+      }
     }
   }
 }
